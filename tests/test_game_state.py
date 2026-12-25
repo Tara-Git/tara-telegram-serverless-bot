@@ -4,8 +4,11 @@ from unittest.mock import patch
 import pytest
 
 from src.telegram_bot.game_state import (
-    select_first_governor,
+    create_game,
     get_next_governor,
+    select_first_governor,
+    get_next_bidder,
+    submit_bid,
 )
 
 
