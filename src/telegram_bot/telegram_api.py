@@ -1,14 +1,12 @@
 import requests
 
+from src.telegram_bot.config import get_bot_token
+
 
 def send_telegram_message(
-    bot_token: str,
     chat_id: int,
     text: str,
 ) -> dict:
-    if not isinstance(bot_token, str) or not bot_token.strip():
-        raise ValueError("Bot token is required.")
-
     if (
         not isinstance(chat_id, int)
         or isinstance(chat_id, bool)
@@ -17,6 +15,8 @@ def send_telegram_message(
 
     if not isinstance(text, str) or not text.strip():
         raise ValueError("Message text is required.")
+
+    bot_token = get_bot_token()
 
     url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
 
