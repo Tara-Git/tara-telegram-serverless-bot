@@ -27,3 +27,22 @@ def calculate_max_cards(
     total_cards = (deck_count * 52) + joker_count
 
     return total_cards // player_count
+
+def generate_rounds(
+    max_cards: int,
+    max_repeats: int = 2,
+) -> list[int]:
+    if max_cards < 1:
+        raise ValueError("Maximum cards must be at least 1.")
+
+    if max_repeats not in (1, 2):
+        raise ValueError("Maximum repeats must be 1 or 2.")
+
+    rounds = list(range(1, max_cards + 1))
+
+    if max_repeats == 2:
+        rounds.append(max_cards)
+
+    rounds.extend(range(max_cards - 1, 0, -1))
+
+    return rounds
