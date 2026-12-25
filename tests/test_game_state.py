@@ -125,3 +125,93 @@ def test_create_game_rejects_invalid_difficulty():
             "easy",
             2,
         )
+
+def make_test_game():
+    with patch(
+        "src.telegram_bot.game_state.random.choice",
+        return_value="Sara",
+    ):
+        game = create_game(
+            players=["Ali", "Sara", "Reza"],
+            deck_count=1,
+            difficulty="normal",
+            max_repeats=1,
+        )
+
+    game["current_round"] = 3
+    return game
+
+
+def test_get_next_bidder_order():
+    game = make_test_game()
+
+    assert game["bidding_order"] == ["Reza", "Ali", "Sara"]
+    assert get_next_bidder(game)["player"] == "Reza"
+
+
+def test_get_next_bidder_shows_forbidden_bid():
+    game = make_test_game()
+
+    game["bids"] = {
+        "Reza": 1,
+        "Ali": 1,
+    }
+
+    result = get_next_bidder(game)
+
+    assert result["player"] == "Sara"
+    assert result["forbidden_bid"] == 1
+
+
+def test_submit_valid_bid():
+    game = make_test_game()
+
+    submit_bid(game, "Reza", 1)
+
+    assert game["bids"]["Reza"] == 1
+
+
+def test_submit_bid_rejects_wrong_player():
+    game = make_test_game()
+
+    with pytest.raises(ValueError):
+        submit_bid(game, "Ali", 1)
+
+    assert game["bids"] == {}
+
+
+def test_submit_bid_rejects_forbidden_governor_bid():
+    game = make_test_game()
+
+    game["bids"] = {
+        "Reza": 1,
+        "Ali": 1,
+    }
+
+    with pytest.raises(ValueError):
+        submit_bid(game, "Sara", 1)
+
+    assert "Sara" not in game["bids"]
+
+
+def test_submit_bid_accepts_governor_bid_above_forbidden_sum():
+    game = make_test_game()
+
+    submit_bid(game, "Reza", 3)
+    submit_bid(game, "Ali", 3)
+    submit_bid(game, "Sara", 3)
+
+    assert game["bidding_complete"] is True
+
+
+def test_get_next_bidder_after_bidding_complete():
+    game = make_test_game()
+
+    submit_bid(game, "Reza", 0)
+    submit_bid(game, "Ali", 0)
+    submit_bid(game, "Sara", 0)
+
+    result = get_next_bidder(game)
+
+    assert result["player"] is None
+    assert result["forbidden_bid"] is None
