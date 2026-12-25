@@ -9,3 +9,21 @@ def calculate_score(bid: int, tricks_won: int) -> int:
         return 10 + tricks_won
 
     return tricks_won
+    
+def calculate_max_cards(
+    player_count: int,
+    deck_count: int,
+    joker_count: int = 0,
+) -> int:
+    if player_count < 2:
+        raise ValueError("At least 2 players are required.")
+
+    if deck_count < 1:
+        raise ValueError("At least 1 deck is required.")
+
+    if joker_count < 0:
+        raise ValueError("Joker count cannot be negative.")
+
+    total_cards = (deck_count * 52) + joker_count
+
+    return total_cards // player_count
