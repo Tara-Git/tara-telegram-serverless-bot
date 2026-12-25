@@ -365,3 +365,13 @@ def get_game_standings(game: dict) -> list[dict]:
         item["rank"] = rank
 
     return standings
+
+def stop_game(game: dict) -> dict:
+    if game["status"] != "active":
+        raise ValueError("Game is not active.")
+
+    game["status"] = "stopped"
+
+    game["final_standings"] = get_game_standings(game)
+
+    return game
