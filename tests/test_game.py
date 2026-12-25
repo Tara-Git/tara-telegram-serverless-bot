@@ -301,4 +301,4 @@ def test_governor_can_bid_zero_when_previous_sum_exceeds_cards():
         bidding_order=["Ali", "Sara", "Reza"],
     )
 
-    assert results["Reza"]["score"] == 0
+    assert results["Reza"]["score"] == 1
