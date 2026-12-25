@@ -15,6 +15,8 @@ from src.telegram_bot.game_state import complete_round
 
 from src.telegram_bot.game_state import get_game_standings
 
+from src.telegram_bot.game_state import stop_game
+
 def test_select_first_governor():
     players = ["Ali", "Sara", "Reza"]
 
@@ -360,3 +362,67 @@ def test_game_standings_does_not_change_game_scores():
     get_game_standings(game)
 
     assert game["scores"] == original_scores
+
+def test_stop_game_changes_status():
+    game = make_test_game()
+
+    stop_game(game)
+
+    assert game["status"] == "stopped"
+
+
+def test_stop_game_preserves_scores():
+    game = make_test_game()
+
+    game["scores"] = {
+        "Ali": 20,
+        "Sara": 35,
+        "Reza": 15,
+    }
+
+    stop_game(game)
+
+    assert game["scores"] == {
+        "Ali": 20,
+        "Sara": 35,
+        "Reza": 15,
+    }
+
+
+def test_stop_game_saves_final_standings():
+    game = make_test_game()
+
+    game["scores"] = {
+        "Ali": 20,
+        "Sara": 35,
+        "Reza": 15,
+    }
+
+    stop_game(game)
+
+    assert game["final_standings"][0] == {
+        "player": "Sara",
+        "score": 35,
+        "rank": 1,
+    }
+
+
+def test_stop_game_rejects_already_stopped_game():
+    game = make_test_game()
+
+    stop_game(game)
+
+    with pytest.raises(ValueError):
+        stop_game(game)
+
+
+def test_stop_game_preserves_round_history():
+    game = make_test_game()
+
+    game["round_history"] = [
+        {"round_number": 1, "cards_per_player": 1}
+    ]
+
+    stop_game(game)
+
+    assert len(game["round_history"]) == 1
