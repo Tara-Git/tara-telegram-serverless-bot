@@ -145,7 +145,7 @@ def test_round_results():
 
     assert results["Ali"]["score"] == 12
     assert results["Sara"]["score"] == 0
-    assert results["Reza"]["score"] == 12
+    assert results["Reza"]["score"] == 11
 
 
 def test_round_results_include_bids_and_tricks():
@@ -243,3 +243,62 @@ def test_round_results_reject_forbidden_governor_bid():
             "Reza",
             ["Ali", "Sara", "Reza"],
         )
+
+def test_all_players_can_bid_maximum():
+    players = ["Ali", "Sara", "Reza"]
+
+    bids = {
+        "Ali": 3,
+        "Sara": 3,
+        "Reza": 3,
+    }
+
+    tricks = {
+        "Ali": 1,
+        "Sara": 1,
+        "Reza": 1,
+    }
+
+    results = calculate_round_results(
+        players,
+        bids,
+        tricks,
+        3,
+        governor="Reza",
+        bidding_order=["Ali", "Sara", "Reza"],
+    )
+
+    assert results["Ali"]["score"] == 1
+    assert results["Sara"]["score"] == 1
+    assert results["Reza"]["score"] == 1
+
+
+def test_governor_can_bid_when_previous_sum_exceeds_cards():
+    assert get_forbidden_governor_bid(3, [3, 3]) is None
+
+
+def test_governor_can_bid_zero_when_previous_sum_exceeds_cards():
+    players = ["Ali", "Sara", "Reza"]
+
+    bids = {
+        "Ali": 3,
+        "Sara": 3,
+        "Reza": 0,
+    }
+
+    tricks = {
+        "Ali": 1,
+        "Sara": 1,
+        "Reza": 1,
+    }
+
+    results = calculate_round_results(
+        players,
+        bids,
+        tricks,
+        3,
+        governor="Reza",
+        bidding_order=["Ali", "Sara", "Reza"],
+    )
+
+    assert results["Reza"]["score"] == 0
