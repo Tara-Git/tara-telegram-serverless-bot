@@ -21,3 +21,14 @@ def get_webhook_secret() -> str:
         )
 
     return secret.strip()
+
+
+def get_dynamodb_table_name() -> str:
+    table_name = os.getenv("DYNAMODB_TABLE_NAME")
+
+    if table_name is None or not table_name.strip():
+        raise ValueError(
+            "DYNAMODB_TABLE_NAME environment variable is not set."
+        )
+
+    return table_name.strip()
