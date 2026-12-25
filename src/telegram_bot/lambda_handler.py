@@ -1,6 +1,9 @@
+
+import hmac
 import json
 
 from src.telegram_bot.application import handle_telegram_update
+from src.telegram_bot.config import get_webhook_secret
 
 
 def lambda_handler(event: dict, context: object) -> dict:
@@ -8,6 +11,36 @@ def lambda_handler(event: dict, context: object) -> dict:
         return {
             "statusCode": 400,
             "body": json.dumps({"error": "Invalid event."}),
+        }
+
+    headers = event.get("headers")
+
+    provided_secret = None
+
+    if isinstance(headers, dict):
+        for key, value in headers.items():
+            if (
+                isinstance(key, str)
+                and key.lower() == "x-telegram-bot-api-secret-token"
+            ):
+                provided_secret = value
+                break
+
+    try:
+        expected_secret = get_webhook_secret()
+    except ValueError:
+        return {
+            "statusCode": 503,
+            "body": json.dumps({"error": "Webhook secret is not configured."}),
+        }
+
+    if (
+        not isinstance(provided_secret, str)
+        or not hmac.compare_digest(provided_secret, expected_secret)
+    ):
+        return {
+            "statusCode": 403,
+            "body": json.dumps({"error": "Unauthorized request."}),
         }
 
     body = event.get("body")
