@@ -11,6 +11,7 @@ from src.telegram_bot.game_state import (
     submit_bid,
 )
 
+from src.telegram_bot.game_state import complete_round
 
 def test_select_first_governor():
     players = ["Ali", "Sara", "Reza"]
@@ -218,3 +219,97 @@ def test_get_next_bidder_after_bidding_complete():
 
     assert result["player"] is None
     assert result["forbidden_bid"] is None
+
+def test_complete_round_updates_scores():
+    game = make_test_game()
+
+    game["current_round_index"] = game["rounds"].index(3)
+    game["current_round"] = 3
+
+    submit_bid(game, "Reza", 1)
+    submit_bid(game, "Ali", 1)
+    submit_bid(game, "Sara", 0)
+
+    tricks_won = {
+        "Reza": 1,
+        "Ali": 0,
+        "Sara": 2,
+    }
+
+    complete_round(game, tricks_won)
+
+    assert game["scores"] == {
+        "Ali": 0,
+        "Sara": 2,
+        "Reza": 11,
+    }
+
+
+def test_complete_round_saves_history():
+    game = make_test_game()
+
+    game["current_round_index"] = game["rounds"].index(3)
+    game["current_round"] = 3
+
+    submit_bid(game, "Reza", 1)
+    submit_bid(game, "Ali", 1)
+    submit_bid(game, "Sara", 0)
+
+    tricks_won = {
+        "Reza": 1,
+        "Ali": 0,
+        "Sara": 2,
+    }
+
+    complete_round(game, tricks_won)
+
+    assert len(game["round_history"]) == 1
+    assert game["round_history"][0]["governor"] == "Sara"
+    assert game["round_history"][0]["tricks_won"] == tricks_won
+
+
+def test_complete_round_advances_to_next_round():
+    game = make_test_game()
+
+    game["current_round_index"] = game["rounds"].index(3)
+    game["current_round"] = 3
+
+    submit_bid(game, "Reza", 1)
+    submit_bid(game, "Ali", 1)
+    submit_bid(game, "Sara", 0)
+
+    complete_round(
+        game,
+        {"Reza": 1, "Ali": 0, "Sara": 2},
+    )
+
+    assert game["current_round_index"] == game["rounds"].index(3) + 1
+    assert game["bids"] == {}
+    assert game["bidding_complete"] is False
+
+
+def test_complete_round_rejects_incomplete_bidding():
+    game = make_test_game()
+
+    with pytest.raises(ValueError):
+        complete_round(
+            game,
+            {"Reza": 1, "Ali": 1, "Sara": 1},
+        )
+
+
+def test_complete_round_rejects_invalid_tricks():
+    game = make_test_game()
+
+    game["current_round_index"] = game["rounds"].index(3)
+    game["current_round"] = 3
+
+    submit_bid(game, "Reza", 1)
+    submit_bid(game, "Ali", 1)
+    submit_bid(game, "Sara", 0)
+
+    with pytest.raises(ValueError):
+        complete_round(
+            game,
+            {"Reza": 1, "Ali": 1, "Sara": 0},
+        )
