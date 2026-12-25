@@ -46,3 +46,25 @@ def generate_rounds(
     rounds.extend(range(max_cards - 1, 0, -1))
 
     return rounds
+    
+def validate_bid(
+    bid: int,
+    cards_per_player: int,
+    previous_bids: list[int],
+    is_governor: bool = False,
+) -> bool:
+    if bid < 0:
+        return False
+
+    if bid > cards_per_player:
+        return False
+
+    if any(previous_bid < 0 or previous_bid > cards_per_player
+           for previous_bid in previous_bids):
+        return False
+
+    if is_governor:
+        if sum(previous_bids) + bid == cards_per_player:
+            return False
+
+    return True
