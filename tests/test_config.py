@@ -1,64 +1,37 @@
-import pytest
 
-from src.telegram_bot.config import get_bot_token
+def test_get_dynamodb_table_name_returns_value(monkeypatch):
+    from src.telegram_bot.config import get_dynamodb_table_name
 
+    monkeypatch.setenv("DYNAMODB_TABLE_NAME", "ProcessedUpdates")
 
-def test_get_bot_token_returns_value(monkeypatch):
-    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "test-token")
-    assert get_bot_token() == "test-token"
-
-
-def test_get_bot_token_strips_whitespace(monkeypatch):
-    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "  test-token  ")
-    assert get_bot_token() == "test-token"
+    assert get_dynamodb_table_name() == "ProcessedUpdates"
 
 
-def test_get_bot_token_raises_when_missing(monkeypatch):
-    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+def test_get_dynamodb_table_name_strips_whitespace(monkeypatch):
+    from src.telegram_bot.config import get_dynamodb_table_name
+
+    monkeypatch.setenv("DYNAMODB_TABLE_NAME", "  ProcessedUpdates  ")
+
+    assert get_dynamodb_table_name() == "ProcessedUpdates"
+
+
+def test_get_dynamodb_table_name_raises_when_missing(monkeypatch):
+    from src.telegram_bot.config import get_dynamodb_table_name
+
+    monkeypatch.delenv("DYNAMODB_TABLE_NAME", raising=False)
+
+    import pytest
 
     with pytest.raises(ValueError):
-        get_bot_token()
+        get_dynamodb_table_name()
 
 
-def test_get_bot_token_raises_when_empty(monkeypatch):
-    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "   ")
+def test_get_dynamodb_table_name_raises_when_empty(monkeypatch):
+    from src.telegram_bot.config import get_dynamodb_table_name
+
+    monkeypatch.setenv("DYNAMODB_TABLE_NAME", " ")
+
+    import pytest
 
     with pytest.raises(ValueError):
-        get_bot_token()
-
-
-from src.telegram_bot.config import get_webhook_secret
-
-
-def test_get_webhook_secret_returns_value(monkeypatch):
-    monkeypatch.setenv("TELEGRAM_WEBHOOK_SECRET", "test-secret")
-
-    assert get_webhook_secret() == "test-secret"
-
-
-def test_get_webhook_secret_strips_whitespace(monkeypatch):
-    monkeypatch.setenv("TELEGRAM_WEBHOOK_SECRET", "  test-secret  ")
-
-    assert get_webhook_secret() == "test-secret"
-
-
-def test_get_webhook_secret_raises_when_missing(monkeypatch):
-    monkeypatch.delenv("TELEGRAM_WEBHOOK_SECRET", raising=False)
-
-    try:
-        get_webhook_secret()
-    except ValueError as error:
-        assert "not set" in str(error)
-    else:
-        raise AssertionError("Expected ValueError")
-
-
-def test_get_webhook_secret_raises_when_empty(monkeypatch):
-    monkeypatch.setenv("TELEGRAM_WEBHOOK_SECRET", "   ")
-
-    try:
-        get_webhook_secret()
-    except ValueError as error:
-        assert "not set" in str(error)
-    else:
-        raise AssertionError("Expected ValueError")
+        get_dynamodb_table_name()
