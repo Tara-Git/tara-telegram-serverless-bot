@@ -6,6 +6,13 @@ from src.telegram_bot.game import (
 )
 import random
 
+from src.telegram_bot.game import (
+    calculate_max_cards,
+    generate_rounds,
+    get_forbidden_governor_bid,
+    validate_bid,
+    calculate_round_results,
+)
 
 def select_first_governor(players: list[str]) -> str:
     """
@@ -274,5 +281,61 @@ def submit_bid(game: dict, player: str, bid: int) -> dict:
 
     if len(game["bids"]) == len(game["players"]):
         game["bidding_complete"] = True
+
+    return game
+
+
+def complete_round(game: dict, tricks_won: dict[str, int]) -> dict:
+    if game["status"] != "active":
+        raise ValueError("Game is not active.")
+
+    if not game["bidding_complete"]:
+        raise ValueError("Bidding is not complete.")
+
+    results = calculate_round_results(
+        players=game["players"],
+        bids=game["bids"],
+        tricks_won=tricks_won,
+        cards_per_player=game["current_round"],
+        governor=game["governor"],
+        bidding_order=game["bidding_order"],
+    )
+
+    round_record = {
+        "round_number": game["current_round_index"] + 1,
+        "cards_per_player": game["current_round"],
+        "governor": game["governor"],
+        "bids": game["bids"].copy(),
+        "tricks_won": tricks_won.copy(),
+        "results": results,
+    }
+
+    game["round_history"].append(round_record)
+
+    for player in game["players"]:
+        game["scores"][player] += results[player]["score"]
+
+    if game["current_round_index"] + 1 >= len(game["rounds"]):
+        game["status"] = "completed"
+        return game
+
+    game["current_round_index"] += 1
+    game["current_round"] = game["rounds"][game["current_round_index"]]
+
+    game["governor"] = get_next_governor(
+        game["players"],
+        game["governor"],
+    )
+
+    governor_index = game["players"].index(game["governor"])
+
+    game["bidding_order"] = (
+        game["players"][governor_index + 1:]
+        + game["players"][:governor_index]
+        + [game["governor"]]
+    )
+
+    game["bids"] = {}
+    game["bidding_complete"] = False
 
     return game
