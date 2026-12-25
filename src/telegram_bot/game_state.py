@@ -339,3 +339,29 @@ def complete_round(game: dict, tricks_won: dict[str, int]) -> dict:
     game["bidding_complete"] = False
 
     return game
+
+def get_game_standings(game: dict) -> list[dict]:
+    standings = []
+
+    for player in game["players"]:
+        standings.append({
+            "player": player,
+            "score": game["scores"][player],
+        })
+
+    standings.sort(
+        key=lambda item: item["score"],
+        reverse=True,
+    )
+
+    rank = 0
+    previous_score = None
+
+    for index, item in enumerate(standings):
+        if item["score"] != previous_score:
+            rank = index + 1
+            previous_score = item["score"]
+
+        item["rank"] = rank
+
+    return standings
