@@ -16,10 +16,10 @@ def handle_command(command: str, game: dict | None = None) -> str:
     command_name = command_parts[0].lower().split("@")[0]
 
     if command_name == "/start":
-        return (
-            "سلام! به ربات بازی حکم خوش آمدی. "
-            "برای دیدن راهنما، /help را بفرست."
-        )
+    return (
+        "سلام! به ربات بازی حکم خوش آمدید. "
+        "برای دیدن راهنما، /help را بفرست."
+    )
 
     if command_name == "/help":
         return (
