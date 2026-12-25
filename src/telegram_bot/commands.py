@@ -4,6 +4,12 @@ from src.telegram_bot.game_state import (
 )
 
 
+from src.telegram_bot.game_state import (
+    get_game_standings,
+    stop_game,
+)
+
+
 def handle_command(command: str, game: dict | None = None) -> str:
     if not isinstance(command, str):
         return "Invalid command."
@@ -16,10 +22,10 @@ def handle_command(command: str, game: dict | None = None) -> str:
     command_name = command_parts[0].lower().split("@")[0]
 
     if command_name == "/start":
-    return (
-        "سلام! به ربات بازی حکم خوش آمدید. "
-        "برای دیدن راهنما، /help را بفرست."
-    )
+        return (
+            "سلام! به ربات بازی حکم خوش آمدید. "
+            "برای دیدن راهنما، /help را بفرست."
+        )
 
     if command_name == "/help":
         return (
@@ -40,7 +46,6 @@ def handle_command(command: str, game: dict | None = None) -> str:
             return "Game is not active."
 
         standings = game["final_standings"]
-
         lines = ["بازی متوقف شد.", "رتبه‌بندی نهایی:"]
 
         for item in standings:
@@ -55,7 +60,6 @@ def handle_command(command: str, game: dict | None = None) -> str:
             return "No game found."
 
         standings = get_game_standings(game)
-
         lines = ["جدول امتیازها:"]
 
         for item in standings:
