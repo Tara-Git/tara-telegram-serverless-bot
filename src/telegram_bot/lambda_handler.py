@@ -4,14 +4,8 @@ import json
 
 from src.telegram_bot.application import handle_telegram_update
 from src.telegram_bot.config import get_webhook_secret
-from src.telegram_bot.idempotency import (
-    is_valid_update_id,
-    is_update_processed,
-    mark_update_processed,
-)
-
-
-PROCESSED_UPDATE_IDS: set[int] = set()
+from src.telegram_bot.dynamodb_client import get_dynamodb_table
+from src.telegram_bot.dynamodb_store import register_update
 
 
 def lambda_handler(event: dict, context: object) -> dict:
@@ -38,9 +32,7 @@ def lambda_handler(event: dict, context: object) -> dict:
     except ValueError:
         return {
             "statusCode": 503,
-            "body": json.dumps(
-                {"error": "Webhook secret is not configured."}
-            ),
+            "body": json.dumps({"error": "Webhook secret is not configured."}),
         }
 
     if (
@@ -76,13 +68,26 @@ def lambda_handler(event: dict, context: object) -> dict:
 
     update_id = update.get("update_id")
 
-    if not is_valid_update_id(update_id):
+    if (
+        not isinstance(update_id, int)
+        or isinstance(update_id, bool)
+        or update_id < 0
+    ):
         return {
             "statusCode": 400,
             "body": json.dumps({"error": "Invalid update_id."}),
         }
 
-    if is_update_processed(update_id, PROCESSED_UPDATE_IDS):
+    try:
+        table = get_dynamodb_table()
+        is_new_update = register_update(table, update_id)
+    except Exception:
+        return {
+            "statusCode": 503,
+            "body": json.dumps({"error": "Update storage unavailable."}),
+        }
+
+    if not is_new_update:
         return {
             "statusCode": 200,
             "body": json.dumps({
@@ -92,8 +97,6 @@ def lambda_handler(event: dict, context: object) -> dict:
         }
 
     handle_telegram_update(update)
-
-    mark_update_processed(update_id, PROCESSED_UPDATE_IDS)
 
     return {
         "statusCode": 200,
