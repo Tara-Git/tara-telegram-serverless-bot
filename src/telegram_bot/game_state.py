@@ -208,4 +208,71 @@ def submit_bid(
 
     return game
 
+def get_next_bidder(game: dict) -> dict:
+    if game["bidding_complete"]:
+        return {"player": None, "forbidden_bid": None}
 
+    order = game["bidding_order"]
+    bids = game["bids"]
+
+    if len(bids) >= len(order):
+        raise ValueError("Invalid bidding state.")
+
+    player = order[len(bids)]
+    forbidden_bid = None
+
+    if player == game["governor"]:
+        previous_bids = [
+            bids[name] for name in order[:-1]
+        ]
+
+        forbidden_bid = get_forbidden_governor_bid(
+            game["current_round"],
+            previous_bids,
+        )
+
+    return {
+        "player": player,
+        "forbidden_bid": forbidden_bid,
+    }
+
+
+def submit_bid(game: dict, player: str, bid: int) -> dict:
+    if game["bidding_complete"]:
+        raise ValueError("Bidding is already complete.")
+
+    next_turn = get_next_bidder(game)
+
+    if player != next_turn["player"]:
+        raise ValueError("It is not this player's turn.")
+
+    if (
+        not isinstance(bid, int)
+        or isinstance(bid, bool)
+        or bid < 0
+        or bid > game["current_round"]
+    ):
+        raise ValueError("Invalid bid.")
+
+    previous_bids = [
+        game["bids"][name]
+        for name in game["bidding_order"]
+        if name in game["bids"]
+    ]
+
+    is_governor = player == game["governor"]
+
+    if not validate_bid(
+        bid=bid,
+        cards_per_player=game["current_round"],
+        previous_bids=previous_bids,
+        is_governor=is_governor,
+    ):
+        raise ValueError("Invalid bid.")
+
+    game["bids"][player] = bid
+
+    if len(game["bids"]) == len(game["players"]):
+        game["bidding_complete"] = True
+
+    return game
