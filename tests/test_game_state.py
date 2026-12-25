@@ -13,6 +13,8 @@ from src.telegram_bot.game_state import (
 
 from src.telegram_bot.game_state import complete_round
 
+from src.telegram_bot.game_state import get_game_standings
+
 def test_select_first_governor():
     players = ["Ali", "Sara", "Reza"]
 
@@ -313,3 +315,48 @@ def test_complete_round_rejects_invalid_tricks():
             game,
             {"Reza": 1, "Ali": 1, "Sara": 0},
         )
+
+def test_game_standings_orders_players_by_score():
+    game = make_test_game()
+
+    game["scores"] = {
+        "Ali": 20,
+        "Sara": 35,
+        "Reza": 15,
+    }
+
+    standings = get_game_standings(game)
+
+    assert standings == [
+        {"player": "Sara", "score": 35, "rank": 1},
+        {"player": "Ali", "score": 20, "rank": 2},
+        {"player": "Reza", "score": 15, "rank": 3},
+    ]
+
+
+def test_game_standings_supports_tied_ranks():
+    game = make_test_game()
+
+    game["scores"] = {
+        "Ali": 20,
+        "Sara": 35,
+        "Reza": 35,
+    }
+
+    standings = get_game_standings(game)
+
+    assert standings == [
+        {"player": "Sara", "score": 35, "rank": 1},
+        {"player": "Reza", "score": 35, "rank": 1},
+        {"player": "Ali", "score": 20, "rank": 3},
+    ]
+
+
+def test_game_standings_does_not_change_game_scores():
+    game = make_test_game()
+
+    original_scores = game["scores"].copy()
+
+    get_game_standings(game)
+
+    assert game["scores"] == original_scores
