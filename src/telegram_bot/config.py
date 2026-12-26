@@ -32,3 +32,11 @@ def get_dynamodb_table_name() -> str:
         )
 
     return table_name.strip()
+
+def get_games_table_name() -> str:
+    table_name = os.getenv("GAMES_TABLE_NAME")
+
+    if not table_name or not table_name.strip():
+        raise ValueError("GAMES_TABLE_NAME is not configured.")
+
+    return table_name.strip()
