@@ -34,12 +34,7 @@ def handle_telegram_update(update: dict) -> dict | None:
 
     updated_game = response["game"]
 
-    if updated_game is None:
-        # The setup was rejected or the game was explicitly cleared.
-        # Do not overwrite an existing game on an invalid transition.
-        if game is not None and game.get("status") == "setup":
-            save_game(table, chat_id, game)
-    elif updated_game != game:
+    if isinstance(updated_game, dict):
         save_game(table, chat_id, updated_game)
 
     result = send_telegram_message(
