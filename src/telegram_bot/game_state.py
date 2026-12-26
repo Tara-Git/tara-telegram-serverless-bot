@@ -1,24 +1,18 @@
-from src.telegram_bot.game import (
-    calculate_max_cards,
-    generate_rounds,
-    get_forbidden_governor_bid,
-    validate_bid,
-)
+
 import random
 
 from src.telegram_bot.game import (
     calculate_max_cards,
+    calculate_round_results,
     generate_rounds,
     get_forbidden_governor_bid,
     validate_bid,
-    calculate_round_results,
 )
 
+
 def select_first_governor(players: list[str]) -> str:
-    """
-    Randomly select the first governor.
-    """
-    if not players:
+    """Randomly select the first governor."""
+    if not isinstance(players, list) or not players:
         raise ValueError("At least one player is required.")
 
     if len(set(players)) != len(players):
@@ -31,9 +25,7 @@ def get_next_governor(
     players: list[str],
     current_governor: str,
 ) -> str:
-    """
-    Select the next governor in the players' original order.
-    """
+    """Select the next governor in the original player order."""
     if not players:
         raise ValueError("At least one player is required.")
 
@@ -49,11 +41,6 @@ def get_next_governor(
     return players[next_index]
 
 
-from src.telegram_bot.game import (
-    calculate_max_cards,
-    generate_rounds,
-)
-
 def create_game(
     players: list[str],
     deck_count: int,
@@ -61,14 +48,14 @@ def create_game(
     max_repeats: int,
     joker_count: int = 0,
 ) -> dict:
-    """
-    Create a new game and initialize its state.
-    """
-
+    """Create and initialize a new game."""
     if not isinstance(players, list) or len(players) < 2:
         raise ValueError("At least two players are required.")
 
-    if any(not isinstance(player, str) or not player.strip() for player in players):
+    if any(
+        not isinstance(player, str) or not player.strip()
+        for player in players
+    ):
         raise ValueError("Player names must be non-empty strings.")
 
     if len(set(players)) != len(players):
@@ -100,6 +87,13 @@ def create_game(
     )
 
     governor = select_first_governor(players)
+    governor_index = players.index(governor)
+
+    bidding_order = (
+        players[governor_index + 1:]
+        + players[:governor_index]
+        + [governor]
+    )
 
     return {
         "players": players.copy(),
@@ -116,20 +110,13 @@ def create_game(
         "round_history": [],
         "status": "active",
         "bids": {},
-        "bidding_order": (
-           players[players.index(governor) + 1:]
-           + players[:players.index(governor)]
-           + [governor]
-        ),
+        "bidding_order": bidding_order,
         "bidding_complete": False,
     }
 
-def get_next_bidder(game: dict) -> dict:
-    """
-    Return the next player who must submit a bid.
 
-    Also return the forbidden bid when it is the governor's turn.
-    """
+def get_next_bidder(game: dict) -> dict:
+    """Return the next bidder and the forbidden governor bid, if any."""
     if game["bidding_complete"]:
         return {
             "player": None,
@@ -161,14 +148,16 @@ def get_next_bidder(game: dict) -> dict:
         "forbidden_bid": forbidden_bid,
     }
 
+
 def submit_bid(
     game: dict,
     player: str,
     bid: int,
 ) -> dict:
-    """
-    Validate and save a player's bid.
-    """
+    """Validate and save the current player's bid."""
+    if game["status"] != "active":
+        raise ValueError("Game is not active.")
+
     if game["bidding_complete"]:
         raise ValueError("Bidding is already complete.")
 
@@ -215,77 +204,12 @@ def submit_bid(
 
     return game
 
-def get_next_bidder(game: dict) -> dict:
-    if game["bidding_complete"]:
-        return {"player": None, "forbidden_bid": None}
 
-    order = game["bidding_order"]
-    bids = game["bids"]
-
-    if len(bids) >= len(order):
-        raise ValueError("Invalid bidding state.")
-
-    player = order[len(bids)]
-    forbidden_bid = None
-
-    if player == game["governor"]:
-        previous_bids = [
-            bids[name] for name in order[:-1]
-        ]
-
-        forbidden_bid = get_forbidden_governor_bid(
-            game["current_round"],
-            previous_bids,
-        )
-
-    return {
-        "player": player,
-        "forbidden_bid": forbidden_bid,
-    }
-
-
-def submit_bid(game: dict, player: str, bid: int) -> dict:
-    if game["bidding_complete"]:
-        raise ValueError("Bidding is already complete.")
-
-    next_turn = get_next_bidder(game)
-
-    if player != next_turn["player"]:
-        raise ValueError("It is not this player's turn.")
-
-    if (
-        not isinstance(bid, int)
-        or isinstance(bid, bool)
-        or bid < 0
-        or bid > game["current_round"]
-    ):
-        raise ValueError("Invalid bid.")
-
-    previous_bids = [
-        game["bids"][name]
-        for name in game["bidding_order"]
-        if name in game["bids"]
-    ]
-
-    is_governor = player == game["governor"]
-
-    if not validate_bid(
-        bid=bid,
-        cards_per_player=game["current_round"],
-        previous_bids=previous_bids,
-        is_governor=is_governor,
-    ):
-        raise ValueError("Invalid bid.")
-
-    game["bids"][player] = bid
-
-    if len(game["bids"]) == len(game["players"]):
-        game["bidding_complete"] = True
-
-    return game
-
-
-def complete_round(game: dict, tricks_won: dict[str, int]) -> dict:
+def complete_round(
+    game: dict,
+    tricks_won: dict[str, int],
+) -> dict:
+    """Validate round results, update scores, and advance the game."""
     if game["status"] != "active":
         raise ValueError("Game is not active.")
 
@@ -315,12 +239,14 @@ def complete_round(game: dict, tricks_won: dict[str, int]) -> dict:
     for player in game["players"]:
         game["scores"][player] += results[player]["score"]
 
-    if game["current_round_index"] + 1 >= len(game["rounds"]):
+    next_round_index = game["current_round_index"] + 1
+
+    if next_round_index >= len(game["rounds"]):
         game["status"] = "completed"
         return game
 
-    game["current_round_index"] += 1
-    game["current_round"] = game["rounds"][game["current_round_index"]]
+    game["current_round_index"] = next_round_index
+    game["current_round"] = game["rounds"][next_round_index]
 
     game["governor"] = get_next_governor(
         game["players"],
@@ -340,7 +266,9 @@ def complete_round(game: dict, tricks_won: dict[str, int]) -> dict:
 
     return game
 
+
 def get_game_standings(game: dict) -> list[dict]:
+    """Return players ordered by score, including tied ranks."""
     standings = []
 
     for player in game["players"]:
@@ -366,12 +294,13 @@ def get_game_standings(game: dict) -> list[dict]:
 
     return standings
 
+
 def stop_game(game: dict) -> dict:
+    """Stop an active game and save its final standings."""
     if game["status"] != "active":
         raise ValueError("Game is not active.")
 
     game["status"] = "stopped"
-
     game["final_standings"] = get_game_standings(game)
 
     return game
