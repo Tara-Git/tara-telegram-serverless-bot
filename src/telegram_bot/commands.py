@@ -1,8 +1,3 @@
-from src.telegram_bot.game_state import (
-    get_game_standings,
-    stop_game,
-)
-
 
 from src.telegram_bot.game_state import (
     get_game_standings,
@@ -32,9 +27,13 @@ def handle_command(command: str, game: dict | None = None) -> str:
             "دستورات ربات:\n"
             "/start - شروع و معرفی ربات\n"
             "/help - راهنمای دستورات\n"
+            "/newgame - ساخت بازی جدید\n"
             "/stop - توقف بازی فعلی\n"
             "/score - نمایش امتیازها"
         )
+
+    if command_name == "/newgame":
+        return "برای شروع بازی جدید، مراحل راه‌اندازی را دنبال کن."
 
     if command_name == "/stop":
         if game is None:
