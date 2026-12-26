@@ -47,6 +47,7 @@ def handle_command(text: str, game: dict | None = None) -> str:
             return "No scores available."
 
         lines = ["جدول امتیازها:"]
+
         for item in standings:
             lines.append(
                 f'{item["rank"]}. {item["player"]}: {item["score"]}'
@@ -60,7 +61,7 @@ def handle_command(text: str, game: dict | None = None) -> str:
 
         if game.get("status") == "setup":
             game["status"] = "stopped"
-            return "Game setup stopped."
+            return "راه‌اندازی بازی متوقف شد."
 
         if game.get("status") != "active":
             return "No active game."
@@ -73,8 +74,8 @@ def handle_command(text: str, game: dict | None = None) -> str:
         standings = get_game_standings(game)
 
         lines = [
-            "Game stopped.",
-            "Final standings:",
+            "بازی متوقف شد.",
+            "رتبه‌بندی نهایی تا این مرحله:",
         ]
 
         for item in standings:
