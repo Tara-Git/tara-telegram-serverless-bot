@@ -1,65 +1,73 @@
 
-from src.telegram_bot.game_state import (
-    get_game_standings,
-    stop_game,
-)
+from src.telegram_bot.game_state import get_game_standings, stop_game
 
 
-def handle_command(command: str, game: dict | None = None) -> str:
-    if not isinstance(command, str):
-        return "Invalid command."
+def handle_command(text: str, game: dict | None = None) -> str:
+    if not isinstance(text, str):
+        return "دستور معتبر نیست."
 
-    command_parts = command.strip().split()
+    command = text.strip().split()[0].lower().split("@")[0]
 
-    if not command_parts:
-        return "Unknown command. Use /help."
-
-    command_name = command_parts[0].lower().split("@")[0]
-
-    if command_name == "/start":
+    if command == "/start":
         return (
-            "سلام! به ربات بازی حکم خوش آمدید. "
+            "سلام! به ربات بازی حکم خوش آمدی. 🃏\n"
+            "برای ساخت بازی جدید، دستور /newgame را بفرست.\n"
             "برای دیدن راهنما، /help را بفرست."
         )
 
-    if command_name == "/help":
+    if command == "/help":
         return (
-            "دستورات ربات:\n"
-            "/start - شروع و معرفی ربات\n"
-            "/help - راهنمای دستورات\n"
+            "راهنمای ربات:\n"
             "/newgame - ساخت بازی جدید\n"
+            "/score - مشاهده جدول امتیازها\n"
             "/stop - توقف بازی فعلی\n"
-            "/score - نمایش امتیازها"
+            "/help - نمایش راهنما\n\n"
+            "در زمان بازی، فقط سازنده بازی باید پاسخ‌ها و "
+            "اطلاعات هر دور را وارد کند."
         )
 
-    if command_name == "/newgame":
-        return "برای شروع بازی جدید، مراحل راه‌اندازی را دنبال کن."
+    if command == "/newgame":
+        return "برای شروع بازی جدید، دستور /newgame را وارد کن."
 
-    if command_name == "/stop":
-        if game is None:
-            return "No active game."
+    if command == "/score":
+        if not isinstance(game, dict):
+            return "هنوز بازی‌ای ساخته نشده است."
+
+        if game.get("status") == "setup":
+            return "بازی هنوز در مرحله راه‌اندازی است."
+
+        if not isinstance(game.get("scores"), dict):
+            return "جدول امتیازها هنوز آماده نیست."
+
+        standings = get_game_standings(game)
+        if not standings:
+            return "هنوز امتیازی ثبت نشده است."
+
+        lines = ["جدول امتیازها:"]
+        for item in standings:
+            lines.append(
+                f'{item["rank"]}. {item["player"]}: {item["score"]}'
+            )
+        return "\n".join(lines)
+
+    if command == "/stop":
+        if not isinstance(game, dict):
+            return "بازی فعالی برای متوقف کردن وجود ندارد."
+
+        if game.get("status") == "setup":
+            game["status"] = "stopped"
+            return "راه‌اندازی بازی متوقف شد."
+
+        if game.get("status") != "active":
+            return "بازی فعالی برای متوقف کردن وجود ندارد."
 
         try:
             stop_game(game)
-        except ValueError:
-            return "Game is not active."
-
-        standings = game["final_standings"]
-        lines = ["بازی متوقف شد.", "رتبه‌بندی نهایی:"]
-
-        for item in standings:
-            lines.append(
-                f'{item["rank"]}. {item["player"]}: {item["score"]}'
-            )
-
-        return "\n".join(lines)
-
-    if command_name == "/score":
-        if game is None:
-            return "No game found."
+        except (ValueError, KeyError):
+            return "متوقف کردن بازی ممکن نشد."
 
         standings = get_game_standings(game)
-        lines = ["جدول امتیازها:"]
+        lines = ["بازی متوقف شد.", "جدول نهایی تا این مرحله:"]
 
         for item in standings:
             lines.append(
@@ -68,4 +76,7 @@ def handle_command(command: str, game: dict | None = None) -> str:
 
         return "\n".join(lines)
 
-    return "Unknown command. Use /help."
+    return (
+        "این دستور را نمی‌شناسم.\n"
+        "برای دیدن دستورهای قابل استفاده، /help را بفرست."
+    )
