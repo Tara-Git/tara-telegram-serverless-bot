@@ -1,3 +1,4 @@
+from src.telegram_bot.telegram_handler import process_telegram_update
 
 def make_user_update(text, user_id=111, chat_id=12345):
     return {
