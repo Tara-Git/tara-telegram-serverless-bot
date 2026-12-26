@@ -3,7 +3,6 @@ from src.telegram_bot.commands import handle_command
 from src.telegram_bot.game_state import create_game
 
 
-
 def _get_message_data(update):
     if not isinstance(update, dict):
         return None
@@ -206,7 +205,7 @@ def _handle_setup_message(chat_id, user_id, text, game):
             return _response(
                 chat_id,
                 "تنظیمات بازی معتبر نیستند. لطفاً از ابتدا تلاش کن.",
-                None,
+                game,
             )
 
         new_game["owner_id"] = game["owner_id"]
@@ -248,19 +247,27 @@ def process_telegram_update(
         command_name = text.split()[0].lower().split("@")[0]
 
         if command_name == "/newgame":
-    if user_id is None:
-        return _response(
-            chat_id,
-            "برای شروع بازی، شناسهٔ کاربری تلگرام لازم است.",
-            game,
-        )
+            if user_id is None:
+                return _response(
+                    chat_id,
+                    "برای شروع بازی، شناسهٔ کاربری تلگرام لازم است.",
+                    game,
+                )
 
-    return _start_setup(chat_id, user_id, game)
+            return _start_setup(chat_id, user_id, game)
+
         response = handle_command(text, game)
 
         return _response(chat_id, response, game)
 
     if isinstance(game, dict) and game.get("status") == "setup":
+        if user_id is None:
+            return _response(
+                chat_id,
+                "شناسهٔ کاربری تلگرام معتبر نیست.",
+                game,
+            )
+
         return _handle_setup_message(
             chat_id,
             user_id,
