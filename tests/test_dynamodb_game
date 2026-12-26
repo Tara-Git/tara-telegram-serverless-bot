@@ -1,0 +1,92 @@
+
+import json
+
+import pytest
+
+from src.telegram_bot.dynamodb_games import (
+    load_game,
+    save_game,
+)
+
+
+class FakeTable:
+    def __init__(self):
+        self.items = {}
+
+    def get_item(self, Key):
+        item = self.items.get(Key["chat_id"])
+
+        if item is None:
+            return {}
+
+        return {"Item": item}
+
+    def put_item(self, Item):
+        self.items[Item["chat_id"]] = Item
+
+
+def test_save_and_load_game():
+    table = FakeTable()
+    game = {
+        "players": ["Ali", "Sara"],
+        "current_round": 2,
+        "scores": {
+            "Ali": 15,
+            "Sara": 12,
+        },
+    }
+
+    save_game(table, 123, game)
+
+    loaded_game = load_game(table, 123)
+
+    assert loaded_game == game
+
+
+def test_load_game_returns_none_when_missing():
+    table = FakeTable()
+
+    assert load_game(table, 123) is None
+
+
+def test_save_game_rejects_invalid_chat_id():
+    table = FakeTable()
+
+    with pytest.raises(ValueError):
+        save_game(table, True, {})
+
+
+def test_load_game_rejects_invalid_chat_id():
+    table = FakeTable()
+
+    with pytest.raises(ValueError):
+        load_game(table, "123")
+
+
+def test_save_game_rejects_non_dictionary():
+    table = FakeTable()
+
+    with pytest.raises(ValueError):
+        save_game(table, 123, [])
+
+
+def test_load_game_rejects_invalid_json():
+    table = FakeTable()
+    table.items[123] = {
+        "chat_id": 123,
+        "game": "{invalid json",
+    }
+
+    with pytest.raises(json.JSONDecodeError):
+        load_game(table, 123)
+
+
+def test_load_game_rejects_non_dictionary_json():
+    table = FakeTable()
+    table.items[123] = {
+        "chat_id": 123,
+        "game": '["Ali", "Sara"]',
+    }
+
+    with pytest.raises(ValueError):
+        load_game(table, 123)
